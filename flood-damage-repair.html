@@ -263,6 +263,10 @@
         })
       }).then(r => r.json()).then(d => {
         if (String(d.success) === 'true') {
+          fetch('https://formsubmit.co/ajax/hello@papertohome.com', { method: 'POST', keepalive: true,
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ _subject: 'Lead alert: Central Florida Custom Homes' + (flood ? ' (FLOOD)' : ''), _template: 'table', _captcha: 'false',
+              site: location.hostname, page: location.pathname, job_type: type || 'not picked', time: new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }) }) }).catch(() => {});
           form.style.display = 'none';
           document.getElementById('successMsg').style.display = 'block';
         } else { throw new Error(d.message || 'send failed'); }
