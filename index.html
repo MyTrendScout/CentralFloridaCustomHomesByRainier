@@ -46,7 +46,14 @@
     .success-msg h3 { font-family: 'Cormorant Garamond', serif; font-size: 30px; color: var(--ink); margin-bottom: 12px; }
     .success-msg p { color: var(--ink-mid); font-size: 15px; font-weight: 300; }
 
+    .flood-band { background: var(--dark); padding: 80px 60px; display: grid; grid-template-columns: 1fr 1.2fr; gap: 60px; align-items: center; border-top: 1px solid rgba(196,153,106,0.15); }
+    .flood-band p:not(.section-label) { color: rgba(245,240,232,0.78); font-size: 15px; font-weight: 300; line-height: 1.8; margin-bottom: 28px; }
+    .flood-band-actions { display: flex; gap: 14px; flex-wrap: wrap; }
+    .form-note { font-size: 13px; color: var(--ink-mid); }
+    .form-note a { color: var(--gold-dim); }
+
     @media (max-width: 960px) {
+      .flood-band { grid-template-columns: 1fr; padding: 60px 24px; gap: 24px; }
       .hero-bottom { flex-direction: column; align-items: flex-start; gap: 28px; }
       .projects-grid-2 { grid-template-columns: 1fr; }
       .contact-strip { grid-template-columns: 1fr; padding: 60px 24px; gap: 48px; }
@@ -60,7 +67,7 @@
   <nav id="nav">
     <a href="/" class="nav-logo nav-logo--light">Central Florida <span>Custom Homes</span></a>
     <div style="display:flex; align-items:center; gap:36px;">
-      <div class="nav-links nav-links--light"><a href="/blog/">Articles</a></div>
+      <div class="nav-links nav-links--light"><a href="/flood-damage-repair.html">Flood Repair</a><a href="/blog/">Articles</a></div>
       <a href="#quote" class="nav-cta">Request a Consultation</a>
     </div>
   </nav>
@@ -97,6 +104,21 @@
       <div class="stat-label">Homes in Active Pipeline</div>
     </div>
   </div>
+
+  <!-- FLOOD REPAIR -->
+  <section class="flood-band">
+    <div>
+      <p class="section-label section-label--dark">Flood &amp; Water Damage</p>
+      <h2 class="section-headline section-headline--lt">Flooded? We <em>rebuild.</em></h2>
+    </div>
+    <div>
+      <p>Once your home is dried out, a state-certified builder puts it back together: walls, floors, cabinets, doors, trim and any structural repairs, with permits pulled the right way. Florida Certified Building Contractor, License # CBC1254103.</p>
+      <div class="flood-band-actions">
+        <a href="/flood-damage-repair.html" class="btn-gold">Flood Repair &amp; Rebuild</a>
+        <a href="/blog/flooded-what-to-do-before-you-rebuild-in-central-florida.html" class="btn-outline-lt">What to Do First</a>
+      </div>
+    </div>
+  </section>
 
   <!-- WHO WE ARE -->
   <div class="who">
@@ -193,15 +215,18 @@
             <option value="">Select one</option>
             <option>Custom Home — I have a lot</option>
             <option>Custom Home — Still searching for a lot</option>
+            <option>Flood or Water Damage Repair</option>
+            <option>Remodel or Renovation</option>
             <option>Investor Partnership</option>
             <option>Other</option>
           </select>
         </div>
         <div class="contact-field">
           <label>Tell us about your project</label>
-          <textarea name="notes" placeholder="Neighborhood, size, timeline, vision..."></textarea>
+          <textarea name="notes" placeholder="Neighborhood, size, timeline, vision... or what was damaged and where"></textarea>
         </div>
         <button type="submit" class="btn-gold" style="text-align:center; border:none; cursor:pointer; width:100%;" id="submitBtn">Send Message</button>
+        <p class="form-note" id="formError" style="display:none;">Something went wrong sending your message. Please call or text Austin at <a href="tel:4072423515">(407) 242-3515</a>.</p>
       </form>
       <div class="success-msg" id="successMsg">
         <h3>Thank You</h3>
@@ -215,12 +240,13 @@
     <div class="footer-brand">Central Florida <span>Custom Homes</span></div>
     <div class="footer-contact">
       <a href="tel:4072423515">(407) 242-3515</a>
+      <a href="/flood-damage-repair.html">Flood Repair</a>
       <a href="/blog/">Articles</a>
     </div>
   </footer>
   <div style="background:var(--dark); padding:16px 60px; border-top:1px solid rgba(196,153,106,0.08);">
-    <p class="footer-copy">© 2026 Rainier Custom Homes · Central Florida</p>
-    <p class="footer-copy" style="margin-top:6px; opacity:0.4; font-size:0.7rem;">Developed &amp; managed by <a href="https://takeholdmedia.com" target="_blank" style="color:inherit;">TakeHold Media</a></p>
+    <p class="footer-copy">© 2026 Rainier Custom Homes · Central Florida · License # CBC1254103</p>
+    <p class="footer-copy" style="margin-top:6px; opacity:0.4; font-size:0.7rem;">Developed &amp; managed by <a href="https://www.papertohome.com" target="_blank" style="color:inherit;">Paper to Home</a></p>
   </div>
 
   <script>
@@ -231,27 +257,39 @@
 
     document.getElementById('quoteForm').addEventListener('submit', function(e) {
       e.preventDefault();
+      const form = this;
       const btn = document.getElementById('submitBtn');
+      const err = document.getElementById('formError');
       btn.textContent = 'Sending...';
       btn.disabled = true;
+      err.style.display = 'none';
 
-      fetch('https://formspree.io/f/mnpabkre', {
+      const type = form.project_type.value;
+      const flood = /flood/i.test(type);
+      fetch('https://formsubmit.co/ajax/info@builtbyrainier.com', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify({
-          name: this.fname.value + ' ' + this.lname.value,
-          email: this.email.value,
-          phone: this.phone.value,
-          project_type: this.project_type.value,
-          message: this.notes.value,
-          source: 'CentralFloridaCustomHomesByRainier.com'
+          _subject: (flood ? 'FLOOD REPAIR — ' : '') + 'New inquiry — Central Florida Custom Homes',
+          _template: 'table',
+          _captcha: 'false',
+          name: form.fname.value + ' ' + form.lname.value,
+          email: form.email.value,
+          phone: form.phone.value,
+          project_type: type,
+          message: form.notes.value,
+          source: 'centralfloridacustomhomesbyrainier.com' + location.pathname
         })
-      }).then(() => showSuccess()).catch(() => showSuccess());
-
-      function showSuccess() {
-        document.getElementById('quoteForm').style.display = 'none';
-        document.getElementById('successMsg').style.display = 'block';
-      }
+      }).then(r => r.json()).then(d => {
+        if (String(d.success) === 'true') {
+          form.style.display = 'none';
+          document.getElementById('successMsg').style.display = 'block';
+        } else { throw new Error(d.message || 'send failed'); }
+      }).catch(() => {
+        btn.textContent = 'Send Message';
+        btn.disabled = false;
+        err.style.display = 'block';
+      });
     });
   </script>
 
