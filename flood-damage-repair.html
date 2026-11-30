@@ -204,7 +204,7 @@
           <textarea name="notes" placeholder="Neighborhood, size, timeline, vision... or what was damaged and where"></textarea>
         </div>
         <button type="submit" class="btn-gold" style="text-align:center; border:none; cursor:pointer; width:100%;" id="submitBtn">Send Message</button>
-        <p class="form-note" id="formError" style="display:none;">Something went wrong sending your message. Please call or text Austin at <a href="tel:4072423515">(407) 242-3515</a>.</p>
+        <p class="form-note" id="formError" style="display:none;">Our form didn't go through. Please call or text Austin at <a href="tel:4072423515">(407) 242-3515</a>.</p>
       </form>
       <div class="success-msg" id="successMsg">
         <h3>Thank You</h3>
@@ -244,8 +244,11 @@
 
       const type = form.project_type.value;
       const flood = /flood/i.test(type);
+      const ctrl = new AbortController();
+      setTimeout(() => ctrl.abort(), 20000);
       fetch('https://formsubmit.co/ajax/info@builtbyrainier.com', {
         method: 'POST',
+        signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify({
           _subject: (flood ? 'FLOOD REPAIR — ' : '') + 'New inquiry — Central Florida Custom Homes',
