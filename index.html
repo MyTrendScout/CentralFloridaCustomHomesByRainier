@@ -255,7 +255,28 @@
       nav.classList.toggle('scrolled', window.scrollY > 60);
     });
 
-    document.getElementById('quoteForm').addEventListener('submit', function(e) {
+    // Leads go to Paper to Home's lead handler first: it KEEPS every lead and emails Austin.
+    // If that fails, FormSubmit is tried; if both fail, the visitor is asked to call or text.
+    const P2H_LEADS = 'https://app.papertohome.com/api/site-lead';
+    const timedFetch = (url, opts, ms) => { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); return fetch(url, Object.assign({}, opts, { signal: c.signal })).finally(() => clearTimeout(t)); };
+    async function sendLead(data) {
+      let saved = false;
+      try {
+        const r = await timedFetch(P2H_LEADS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, data, { page: location.pathname })) }, 15000);
+        const d = await r.json();
+        if (r.status === 400) return { hint: d.hint || 'Please add a phone number or email.' };
+        if (d.ok && d.mailed) return { ok: true };
+        saved = !!d.ok;
+      } catch (e) {}
+      try {
+        const r2 = await timedFetch('https://formsubmit.co/ajax/info@builtbyrainier.com', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(Object.assign({ _captcha: 'false', _template: 'table', source: location.href }, data)) }, 20000);
+        const d2 = await r2.json();
+        if (String(d2.success) === 'true') return { ok: true };
+      } catch (e) {}
+      return { ok: saved };
+    }
+
+    document.getElementById('quoteForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       const form = this;
       const btn = document.getElementById('submitBtn');
@@ -263,40 +284,26 @@
       btn.textContent = 'Sending...';
       btn.disabled = true;
       err.style.display = 'none';
-
       const type = form.project_type.value;
       const flood = /flood/i.test(type);
-      const ctrl = new AbortController();
-      setTimeout(() => ctrl.abort(), 20000);
-      fetch('https://formsubmit.co/ajax/info@builtbyrainier.com', {
-        method: 'POST',
-        signal: ctrl.signal,
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({
-          _subject: (flood ? 'FLOOD REPAIR — ' : '') + 'New inquiry — Central Florida Custom Homes',
-          _template: 'table',
-          _captcha: 'false',
-          name: form.fname.value + ' ' + form.lname.value,
-          email: form.email.value,
-          phone: form.phone.value,
-          project_type: type,
-          message: form.notes.value,
-          source: 'centralfloridacustomhomesbyrainier.com' + location.pathname
-        })
-      }).then(r => r.json()).then(d => {
-        if (String(d.success) === 'true') {
-          fetch('https://formsubmit.co/ajax/hello@papertohome.com', { method: 'POST', keepalive: true,
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ _subject: 'Lead alert: Central Florida Custom Homes' + (flood ? ' (FLOOD)' : ''), _template: 'table', _captcha: 'false',
-              site: location.hostname, page: location.pathname, job_type: type || 'not picked', time: new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }) }) }).catch(() => {});
-          form.style.display = 'none';
-          document.getElementById('successMsg').style.display = 'block';
-        } else { throw new Error(d.message || 'send failed'); }
-      }).catch(() => {
-        btn.textContent = 'Send Message';
-        btn.disabled = false;
-        err.style.display = 'block';
+      const res = await sendLead({
+        _subject: (flood ? 'FLOOD REPAIR — ' : '') + 'New inquiry — Central Florida Custom Homes',
+        _honey: form._honey ? form._honey.value : '',
+        name: (form.fname.value + ' ' + form.lname.value).trim(),
+        email: form.email.value,
+        phone: form.phone.value,
+        project_type: type,
+        message: form.notes.value
       });
+      if (res.ok) {
+        form.style.display = 'none';
+        document.getElementById('successMsg').style.display = 'block';
+        return;
+      }
+      if (res.hint) err.textContent = res.hint;
+      btn.textContent = 'Send Message';
+      btn.disabled = false;
+      err.style.display = 'block';
     });
   </script>
 
